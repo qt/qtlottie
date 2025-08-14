@@ -91,10 +91,12 @@ QT_BEGIN_NAMESPACE
     }
     \endqml
 
-    \note Changing width or height of the element does not change the size
-    of the animation within. Also, it is not possible to align the content
-    inside of a \c LottieAnimation element. To achieve this, position the
-    animation inside another item, such as an \c Item.
+    \note The implicit size of the item is the size of the animation as
+    specified in the source file. Changing width or height of the element
+    does not change the size of the animation within. Also, it is not
+    possible to align the content inside of a \c LottieAnimation element.
+    To achieve this, position the animation inside another item, such as
+    an \c Item.
 
     \section1 Rendering Performance
 
@@ -861,13 +863,11 @@ int QLottieAnimation::parse(const QByteArray &jsonSource)
 
     if (rootObj.value("chars"_L1).toArray().count())
         qCInfo(lcLottieQtLottieParser) << "chars not supported";
-
-    setWidth(m_animWidth);
-    setHeight(m_animHeight);
     setStartFrame(startFrame);
     setEndFrame(endFrame);
     setFrameRate(m_animFrameRate);
-
+    setImplicitWidth(m_animWidth);
+    setImplicitHeight(m_animHeight);
     return 0;
 }
 

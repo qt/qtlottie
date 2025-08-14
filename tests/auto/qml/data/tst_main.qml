@@ -22,8 +22,6 @@ Item {
         onFinished: {
             bmAnim.start();
         }
-
-
     }
 
     TestCase{
@@ -66,6 +64,27 @@ Item {
         function test_7_rejectsEndFrameBeforeStartFrame() {
             bmAnim.source = "qrc:/data/end_before_start.json" /* "op" (0) is before "ip" (100) */
             compare(bmAnim.status, 3)      /* status: Null(0), Loading(1), Ready(2), Error(3) */
+        }
+
+        function test_8_implicitSize() {
+            bmAnim.source = "qrc:/data/rec_pos_col_opa.json"
+            compare(bmAnim.status, 2)
+            compare(bmAnim.implicitWidth, 100)
+            compare(bmAnim.implicitHeight, 100)
+            compare(bmAnim.width, 100)
+            compare(bmAnim.height, 100)
+        }
+
+       function test_9_explicitSizeNotOverwritten(){
+            bmAnim.width = 200
+            bmAnim.height = 250
+            bmAnim.source = ""
+            bmAnim.source = "qrc:/data/rec_pos_col_opa.json"
+            compare(bmAnim.status, 2)
+            compare(bmAnim.implicitWidth, 100)
+            compare(bmAnim.implicitHeight, 100)
+            compare(bmAnim.width, 200)
+            compare(bmAnim.height, 250)
         }
     }
 }
