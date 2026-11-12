@@ -100,6 +100,7 @@ public:
     Q_INVOKABLE double getDuration(bool inFrames = false);
 
     QByteArray jsonSource() const;
+    QUrl resolvedSource() const;
 
 Q_SIGNALS:
     void statusChanged();
@@ -158,6 +159,7 @@ private:
     int m_currentLoop = 0;
     int m_direction = Forward;
     QByteArray m_jsonSource;
+    QUrl m_resolvedSource;
 };
 
 QT_END_NAMESPACE

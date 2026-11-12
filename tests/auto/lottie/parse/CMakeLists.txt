@@ -12,6 +12,17 @@ qt_internal_add_test(tst_lottieparse
         tst_lottieparse.cpp
     LIBRARIES
         Qt::Gui
+        Qt::GuiPrivate
         Qt::Test
         Qt::LottiePrivate
+)
+
+qt_internal_add_resource(tst_lottieparse "imageassets"
+    PREFIX
+        "/"
+    BASE
+        "data"
+    FILES
+        data/imageassets/anim/images/inside.png
+        data/imageassets/secret.png
 )

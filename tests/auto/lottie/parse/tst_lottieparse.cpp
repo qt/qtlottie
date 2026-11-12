@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 
 #include "private/qlottieconstants_p.h"
+#include "private/qlottieimage_p.h"
 #include "private/qlottieroot_p.h"
 
 using namespace Qt::StringLiterals;
@@ -29,6 +30,8 @@ private slots:
     void effectGroups();
     void precompChain_data();
     void precompChain();
+    void imageAssetPath_data();
+    void imageAssetPath();
 
 private:
     static QJsonObject transform();
@@ -36,6 +39,7 @@ private:
     static QJsonObject precompLayer(const QString &refId);
     static QByteArray document(const QJsonArray &layers, const QJsonArray &assets = {});
     static int groupDepth(const QLottieBase *element);
+    static const QLottieImage *findImage(const QLottieBase *element);
 };
 
 void tst_QLottieParse::init()
@@ -229,6 +233,115 @@ void tst_QLottieParse::precompChain()
     QLottieRoot root;
     const int ret = root.parseSource(document({ precompLayer(id(0)) }, assets), QUrl());
     QCOMPARE(ret < 0, exceeds);
+}
+
+const QLottieImage *tst_QLottieParse::findImage(const QLottieBase *element)
+{
+    if (auto *image = dynamic_cast<const QLottieImage *>(element))
+        return image;
+    for (const QLottieBase *child : element->children()) {
+        if (const QLottieImage *image = findImage(child))
+            return image;
+    }
+    return nullptr;
+}
+
+void tst_QLottieParse::imageAssetPath_data()
+{
+    QTest::addColumn<QString>("source");
+    QTest::addColumn<QString>("dir");
+    QTest::addColumn<QString>("file");
+    QTest::addColumn<QString>("expectedFile");
+    QTest::addColumn<bool>("loaded");
+    QTest::addColumn<QString>("warning");
+
+    const QString local = u"{root-url}/anim/anim.json"_s;
+    const QString resource = u"qrc:/imageassets/anim/anim.json"_s;
+    const QString outside = u"which is outside the animation directory"_s;
+    const QString notLocal =
+            u"is not loaded because the animation is not a local file or resource"_s;
+
+    QTest::newRow("subdirectory") << local << u"images/"_s << u"inside.png"_s
+                                  << u"{root-path}/anim/images/inside.png"_s << true << QString();
+    QTest::newRow("base directory") << local << QString() << u"base.png"_s
+                                    << u"{root-path}/anim/base.png"_s << true << QString();
+    QTest::newRow("dot-dot staying inside") << local << u"images/../"_s << u"base.png"_s
+                                            << u"{root-path}/anim/base.png"_s << true << QString();
+    QTest::newRow("dot-dot in directory")
+            << local << u"../"_s << u"secret.png"_s << QString() << false << outside;
+    QTest::newRow("dot-dot in file name")
+            << local << u"images/"_s << u"../../secret.png"_s << QString() << false << outside;
+    QTest::newRow("sibling with common prefix")
+            << local << u"../anim2/"_s << u"sibling.png"_s << QString() << false << outside;
+    QTest::newRow("absolute directory")
+            << local << u"/"_s << u"secret.png"_s << u"{root-path}/anim/secret.png"_s << false
+            << u"Unable to load file"_s;
+    QTest::newRow("resource subdirectory")
+            << resource << u"images/"_s << u"inside.png"_s
+            << u":/imageassets/anim/images/inside.png"_s << true << QString();
+    QTest::newRow("resource dot-dot")
+            << resource << u"../"_s << u"secret.png"_s << QString() << false << outside;
+    QTest::newRow("remote") << u"https://example.com{root-url-path}/anim/anim.json"_s
+                            << u"images/"_s << u"inside.png"_s << QString() << false << notLocal;
+    QTest::newRow("relative") << u"anim/anim.json"_s << u"images/"_s << u"inside.png"_s << QString()
+                              << false << notLocal;
+    QTest::newRow("empty") << QString() << u"images/"_s << u"inside.png"_s << QString() << false
+                           << notLocal;
+}
+
+void tst_QLottieParse::imageAssetPath()
+{
+    QFETCH(QString, source);
+    QFETCH(QString, dir);
+    QFETCH(QString, file);
+    QFETCH(QString, expectedFile);
+    QFETCH(bool, loaded);
+    QFETCH(QString, warning);
+
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QDir root(tempDir.path());
+    QVERIFY(root.mkpath(u"anim/images"_s));
+    QVERIFY(root.mkpath(u"anim2"_s));
+
+    QImage pixel(1, 1, QImage::Format_ARGB32);
+    pixel.fill(Qt::red);
+    for (const QString &name : { u"anim/images/inside.png"_s, u"anim/base.png"_s,
+                                 u"anim2/sibling.png"_s, u"secret.png"_s }) {
+        QVERIFY(pixel.save(root.filePath(name)));
+    }
+
+    const QUrl rootUrl = QUrl::fromLocalFile(root.absolutePath());
+    const auto expand = [&](QString value) {
+        return value.replace(u"{root-url}"_s, rootUrl.toString())
+                .replace(u"{root-url-path}"_s, rootUrl.path())
+                .replace(u"{root-path}"_s, root.absolutePath());
+    };
+
+    const QJsonObject asset{
+        { "id"_L1, "image_0"_L1 }, { "w"_L1, 1 }, { "h"_L1, 1 }, { "u"_L1, dir }, { "p"_L1, file }
+    };
+    const QJsonObject layer{ { "ty"_L1, 2 },
+                             { "ind"_L1, 1 },
+                             { "ip"_L1, 0 },
+                             { "op"_L1, 60 },
+                             { "st"_L1, 0 },
+                             { "ks"_L1, transform() },
+                             { "refId"_L1, "image_0"_L1 } };
+
+    if (!warning.isEmpty())
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QRegularExpression::escape(warning)));
+
+    QLottieRoot lottieRoot;
+    QVERIFY(lottieRoot.parseSource(document({ layer }, { asset }), QUrl(expand(source))) >= 0);
+
+    const QLottieImage *image = findImage(&lottieRoot);
+    QVERIFY(image);
+    QCOMPARE(!image->image().isNull(), loaded);
+    const QUrl expectedUrl = expectedFile.isEmpty()
+            ? QUrl()
+            : QUrl::fromLocalFile(QDir::cleanPath(expand(expectedFile)));
+    QCOMPARE(image->url(), expectedUrl);
 }
 
 QTEST_MAIN(tst_QLottieParse)
