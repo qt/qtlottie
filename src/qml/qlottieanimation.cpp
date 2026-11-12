@@ -668,6 +668,7 @@ void QLottieAnimation::load()
 
     // resolvedUrl() performs URL interception if necessary.
     const QUrl loadUrl = context ? context->resolvedUrl(m_source) : m_source;
+    m_resolvedSource = loadUrl;
 
     if (loadUrl.isEmpty()) {
         setStatus(Null);
@@ -737,6 +738,11 @@ void QLottieAnimation::loadFinished(const QByteArray &json)
 QByteArray QLottieAnimation::jsonSource() const
 {
     return m_jsonSource;
+}
+
+QUrl QLottieAnimation::resolvedSource() const
+{
+    return m_resolvedSource;
 }
 
 void QLottieAnimation::renderNextFrame()
