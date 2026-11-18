@@ -44,9 +44,6 @@
     \li the timeline only supports frame-mode, not time-mode
     \endlist
 
-    \warning The input files for Qt Lottie Animation are assumed to be trusted
-    content. Application developers are advised to never pass in data from untrusted sources.
-
     \section2 Animation level limitations
 
     The following properties are not supported:
@@ -90,6 +87,21 @@
     convert Lottie files into Qt Quick scenes and load these in an application.
 
     \endlist
+
+    \section1 Security Considerations
+
+    The input files for Qt Lottie Animation are assumed to be trusted content.
+
+    LottieAnimation reads the whole content of its
+    \l{LottieAnimation::source}{source} into memory. If the source is a remote
+    URL, LottieAnimation fetches it with the network access manager of the
+    QML engine.
+
+    \warning Application developers are advised to never pass in data from
+    untrusted sources. In particular, binding the source of a LottieAnimation
+    to untrusted or externally controlled input is unsafe because it can cause
+    the application to exhaust memory or to send requests to arbitrary network
+    locations.
 
     \section1 Licenses
 

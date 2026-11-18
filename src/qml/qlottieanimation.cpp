@@ -64,6 +64,10 @@ QT_BEGIN_NAMESPACE
 
     For the full list of deviations, see the \l{Limitations} section.
 
+    LottieAnimation assumes that the Lottie files it loads are trusted
+    content. For more information, see
+    \l{Qt Lottie Animation#Security Considerations}{Security Considerations}.
+
     \section1 Example Usage
 
     The following example shows a simple usage of the LottieAnimation type
@@ -283,6 +287,14 @@ void QLottieAnimation::setStatus(QLottieAnimation::Status status)
 
     Setting the source property starts loading the animation asynchronously.
     To monitor progress of loading, connect to the \l status change signal.
+
+    LottieAnimation reads the whole content of the source into memory.
+
+    \warning Only set the source to trusted content. Binding the source to
+    untrusted or externally controlled input is unsafe because it can cause
+    the application to exhaust memory or to send requests to arbitrary
+    network locations. See
+    \l{Qt Lottie Animation#Security Considerations}{Security Considerations}.
 */
 QUrl QLottieAnimation::source() const
 {
