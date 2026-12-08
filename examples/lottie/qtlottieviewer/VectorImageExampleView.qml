@@ -13,6 +13,15 @@ ColumnLayout {
     spacing: 10
     property string source: ""
 
+    function updatePlayback() {
+        if (top.visible && !playButton.checked)
+            vectorImg.controller.play()
+        else
+            vectorImg.controller.pause()
+    }
+
+    onVisibleChanged: updatePlayback()
+
     Rectangle {
         id: canvas
         color: "lightgray"
@@ -78,7 +87,7 @@ ColumnLayout {
             enabled: (vectorImg.status === VectorImage.Ready)
             checkable: true
             text: checked ? "Play" : "Pause"
-            onCheckedChanged: { vectorImg.controller.togglePause() }
+            onCheckedChanged: top.updatePlayback()
             Layout.preferredHeight: aGroupBox.height
         }
 
