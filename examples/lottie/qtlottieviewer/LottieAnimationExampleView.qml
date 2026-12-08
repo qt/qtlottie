@@ -12,6 +12,15 @@ ColumnLayout {
     spacing: 10
     property string source: ""
 
+    function updatePlayback() {
+        if (top.visible && !playButton.checked)
+            qtlottie.play()
+        else
+            qtlottie.pause()
+    }
+
+    onVisibleChanged: updatePlayback()
+
     Rectangle {
         color: "lightgray"
         border.color: "black"
@@ -39,6 +48,7 @@ ColumnLayout {
                     scaleSlider.to = newScale * 200
                     scaleSlider.value = newScale * 100
                     playButton.checked = false
+                    top.updatePlayback()
                 }
             }
         }
@@ -62,7 +72,7 @@ ColumnLayout {
             enabled: (qtlottie.status === LottieAnimation.Ready)
             checkable: true
             text: checked ? "Play" : "Pause"
-            onClicked: qtlottie.togglePause()
+            onClicked: top.updatePlayback()
             Layout.preferredHeight: aGroupBox.height
         }
 
