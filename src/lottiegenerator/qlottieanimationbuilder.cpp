@@ -31,6 +31,12 @@ static int processAnimationTime(int timeMs)
     return qRound(multiplier * timeMs);
 }
 
+static int frameCounterDuration(qreal startFrame, qreal endFrame, qreal frameRate)
+{
+    return processAnimationTime(
+            int(1000.0 * qAbs(endFrame - startFrame) / qMax(frameRate, qreal(1))));
+}
+
 static QEasingCurve easingForFrame(const QQuickAnimatedProperty::PropertyAnimation &anim, int frame,
                                    QMap<std::array<qreal, 4>, QEasingCurve> &cache)
 {
@@ -88,9 +94,16 @@ QQuickAbstractAnimation *LottieAnimationBuilder::enterTimelineScope(QQuickItem *
         masterAnimation->setProperty(u"currentFrame"_s);
         masterAnimation->setFrom(timelineInfo.startFrame);
         masterAnimation->setTo(timelineInfo.endFrame);
-        const int durationMs = int(1000.0 * qAbs(timelineInfo.endFrame - timelineInfo.startFrame)
-                                   / qMax(timelineInfo.frameRate, 1));
-        masterAnimation->setDuration(processAnimationTime(durationMs));
+        masterAnimation->setDuration(frameCounterDuration(
+                timelineInfo.startFrame, timelineInfo.endFrame, timelineInfo.frameRate));
+        if (root) {
+            QObject::connect(
+                    root, &QQuickAnimationRootItem::frameRateChanged, masterAnimation,
+                    [root, masterAnimation]() {
+                        masterAnimation->setDuration(frameCounterDuration(
+                                masterAnimation->from(), masterAnimation->to(), root->frameRate()));
+                    });
+        }
         auto animsProp = timeline->animations();
         animsProp.append(&animsProp, masterAnimation);
 
