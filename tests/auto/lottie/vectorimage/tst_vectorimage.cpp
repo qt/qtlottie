@@ -29,6 +29,7 @@ private slots:
     void parseNoAssumeTrustedSource();
     void renderFiles_data();
     void renderFiles();
+    void frameRateChangesAnimationDuration();
 };
 
 tst_VectorImage::tst_VectorImage()
@@ -185,6 +186,45 @@ void tst_VectorImage::renderFiles()
     window.grabWindow();
 }
 
+void tst_VectorImage::frameRateChangesAnimationDuration()
+{
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("fileName"),
+                                             QUrl(QStringLiteral("qrc:/json/easing.json")));
+
+    QQuickWindow window;
+    window.resize(512, 512);
+    window.create();
+
+    QQmlComponent c(&engine, testFileUrl("vectorimage.qml"));
+    QVERIFY2(c.isReady(), qPrintable(c.errorString()));
+    std::unique_ptr<QObject> object(c.create());
+    QQuickVectorImage *item = qobject_cast<QQuickVectorImage *>(object.get());
+    QVERIFY(item != nullptr);
+
+    item->setParentItem(window.contentItem());
+    window.grabWindow();
+
+    QQuickItem *generatedItem = item->generatedItem();
+    QVERIFY(generatedItem != nullptr);
+
+    QObject *animation = generatedItem->findChild<QObject *>(
+            QStringLiteral("_qt_frameCounterAnimation"), Qt::FindDirectChildrenOnly);
+    QVERIFY(animation != nullptr);
+
+    const qreal initialFrameRate = generatedItem->property("frameRate").toReal();
+    QVERIFY(initialFrameRate > 0);
+
+    const int initialDuration = animation->property("duration").toInt();
+    QVERIFY(initialDuration > 0);
+
+    generatedItem->setProperty("frameRate", initialFrameRate / 2);
+    QCOMPARE(generatedItem->property("frameRate").toReal(), initialFrameRate / 2);
+    QCOMPARE(animation->property("duration").toInt(), initialDuration * 2);
+
+    generatedItem->setProperty("frameRate", initialFrameRate);
+    QCOMPARE(animation->property("duration").toInt(), initialDuration);
+}
 
 QTEST_MAIN(tst_VectorImage)
 
